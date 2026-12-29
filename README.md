@@ -4,12 +4,62 @@ A small question-answering agent over government policy documents. Each user see
 department's documents. Every answer cites the document and page, personal data is flagged before
 indexing, and new sources need a department lead's approval. Synthetic data only.
 
-PRD: [PRD-CH22-POLICY-KNOWLEDGE-HUB](../../PRDs/PRD-CH22-POLICY-KNOWLEDGE-HUB.md)
+## Architecture and flow diagrams
+
+Short forms. Full diagrams with notes are in [docs/architecture.md](docs/architecture.md), [docs/request-flow.md](docs/request-flow.md), [docs/agentic-flow.md](docs/agentic-flow.md) and [docs/mcp-agent-invocations.md](docs/mcp-agent-invocations.md).
+
+Components:
+
+```mermaid
+flowchart LR
+    User["Employee (X-User-Id)"] --> API["app/main.py FastAPI"]
+    API --> Agent["app/agent.py PolicyAgent"]
+    Agent --> Tools["app/tools.py search_policy"]
+    Tools --> Store["app/store.py Store (pgvector chunks)"]
+```
+
+Request flow:
+
+```mermaid
+sequenceDiagram
+    participant Client as Employee client
+    participant API as app/main.py
+    participant Agent as PolicyAgent
+    Client->>API: POST /v1/questions
+    API->>Agent: answer(user_id, question)
+    Agent-->>API: Answer with citations or no source
+    API-->>Client: 200 AnswerOut
+```
+
+Agentic flow:
+
+```mermaid
+stateDiagram-v2
+    [*] --> ResolveUser
+    ResolveUser --> Denied: unknown user
+    ResolveUser --> Search: department from identity
+    Search --> Answered: hits
+    Search --> NoSource: no hits
+    Answered --> Audited
+    NoSource --> Audited
+    Audited --> [*]
+    Denied --> [*]
+```
+
+MCP and tool invocations:
+
+```mermaid
+sequenceDiagram
+    participant Agent as PolicyAgent
+    participant MCP as app/mcp_server.py (FastMCP)
+    participant Tools as app/tools.py
+    Agent->>Tools: search_policy
+    MCP->>Tools: policy.search, document.list, document.withdraw
+```
 
 ## Architecture
 
-- `app/agent.py`: one plain function-calling loop (no LangGraph; the PRD has an approval gate, which is
-  a recorded decision in `tools.py`, not a graph). Steps: resolve the user from the verified identity,
+- `app/agent.py`: one plain function-calling loop (no LangGraph; approval is a recorded decision in `tools.py`, not a graph). Steps: resolve the user from the verified identity,
   search only that user's department, answer with a citation or say no source applies. Each question
   writes an audit row without raw question text.
 - `app/tools.py`: plain-Python tools (`submit_document`, `approve_source`, `withdraw_document`,
@@ -90,7 +140,7 @@ no guessing when no source exists; personal data is masked in stored pages and a
 - AWS services: Amazon Bedrock (embeddings, `BedrockEmbedder`), Bedrock Knowledge Bases, OpenSearch
   Serverless, S3, Macie, Lake Formation and Cognito are not called by the tests or the compose stack.
   The app implements the logic locally.
-- PRD criteria that need AWS or load: the 1-hour withdrawal SLA in a deployed index (checked locally
+- Acceptance criteria that need AWS or load: the 1-hour withdrawal SLA in a deployed index (checked locally
   only), Macie-grade sensitive-data detection (the local scanner uses four regular expressions),
   Lake Formation enforcement (department filtering is local code, not IAM), and the AWS deployment,
-  dashboards and runbook (PRD week 2).
+  dashboards and the week-2 runbook.

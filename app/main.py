@@ -24,8 +24,7 @@ app = FastAPI(
     title="Government Policy Knowledge Hub (ch22)",
     version="0.1.0",
     description="Answers policy questions from department-scoped documents, with a citation for every answer. "
-                "Personal data is flagged before indexing; new sources need department lead approval. "
-                "PRD: PRD-CH22-POLICY-KNOWLEDGE-HUB.",
+                "Personal data is flagged before indexing; new sources need department lead approval.",
 )
 
 

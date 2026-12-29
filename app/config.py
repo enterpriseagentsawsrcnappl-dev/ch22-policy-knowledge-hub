@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     bedrock_embed_model_id: str = "amazon.titan-embed-text-v2:0"
     aws_region: str = "us-east-1"
     min_score: float = 0.05                  # chunks below this similarity are not cited
-    withdrawal_sla_minutes: int = 60         # PRD: withdrawn documents leave search within one hour
+    withdrawal_sla_minutes: int = 60         # withdrawn documents leave search within one hour
 
 
 @lru_cache
